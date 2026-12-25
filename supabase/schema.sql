@@ -121,6 +121,8 @@ create table if not exists public.order_counters (
 create or replace function public.next_order_code()
 returns text
 language plpgsql
+security definer
+set search_path = public
 as $$
 declare
   yr integer := extract(year from now())::integer;
@@ -270,12 +272,14 @@ alter table public.payments enable row level security;
 alter table public.expenses enable row level security;
 alter table public.reviews enable row level security;
 alter table public.notifications_log enable row level security;
+alter table public.order_counters enable row level security;
 
 create or replace function public.is_admin()
 returns boolean
 language sql
 security definer
 stable
+set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
@@ -331,3 +335,4 @@ create policy "Admin manage payments" on public.payments for all using (public.i
 
 create policy "Admin manage expenses" on public.expenses for all using (public.is_admin());
 create policy "Admin manage notifications" on public.notifications_log for all using (public.is_admin());
+create policy "Admin manage order counters" on public.order_counters for all using (public.is_admin());

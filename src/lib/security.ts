@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import fs from "fs";
 import path from "path";
 import { cookies } from "next/headers";
 
@@ -9,6 +8,10 @@ export const SESSION_COOKIE_NAME = "inkora_session";
 export const TRACK_COOKIE_NAME = "inkora_track";
 export const LANG_COOKIE_NAME = "inkora_lang";
 
+const globalForDevSecret = globalThis as unknown as {
+  __inkoraDevSecret?: string;
+};
+
 export function isSupabaseMode(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
@@ -16,20 +19,32 @@ export function isSupabaseMode(): boolean {
   );
 }
 
+export function isProductionRuntime(): boolean {
+  return (
+    process.env.VERCEL === "1" ||
+    Boolean(process.env.VERCEL_ENV) ||
+    Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+    process.env.NODE_ENV === "production"
+  );
+}
+
 export function getSessionSecret(): string {
-  if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
-    return process.env.SESSION_SECRET;
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
   }
-  // Persist a strong generated local secret so sessions survive restarts without hardcoding secrets
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const secretFile = path.join(DATA_DIR, ".secret");
-  if (fs.existsSync(secretFile)) {
-    const existing = fs.readFileSync(secretFile, "utf8").trim();
-    if (existing.length >= 32) return existing;
+
+  if (isProductionRuntime() || isSupabaseMode()) {
+    throw new Error(
+      "SESSION_SECRET environment variable is missing or shorter than 16 characters. Set a strong SESSION_SECRET in your environment variables."
+    );
   }
-  const generated = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(secretFile, generated, { mode: 0o600 });
-  return generated;
+
+  // Local development only: keep an ephemeral in-memory secret without writing to disk
+  if (!globalForDevSecret.__inkoraDevSecret) {
+    globalForDevSecret.__inkoraDevSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return globalForDevSecret.__inkoraDevSecret;
 }
 
 export function hashPassword(password: string): string {
@@ -55,6 +70,45 @@ export function hashToken(token: string): string {
 
 export function generateSessionToken(): string {
   return crypto.randomBytes(32).toString("base64url");
+}
+
+export function signSessionToken(userId: string, ttlDays = 7): string {
+  const now = Date.now();
+  const payload = JSON.stringify({
+    sub: userId,
+    iat: now,
+    exp: now + ttlDays * 24 * 60 * 60 * 1000,
+    jti: crypto.randomBytes(12).toString("hex"),
+  });
+  const encoded = Buffer.from(payload).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getSessionSecret())
+    .update(encoded)
+    .digest("base64url");
+  return `v1.${encoded}.${sig}`;
+}
+
+export function verifySessionToken(token: string): { userId: string } | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts[0] !== "v1") return null;
+    const [, encoded, sig] = parts;
+    if (!encoded || !sig) return null;
+    const expected = crypto
+      .createHmac("sha256", getSessionSecret())
+      .update(encoded)
+      .digest("base64url");
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expected);
+    if (sigBuf.length !== expBuf.length) return null;
+    if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    if (typeof parsed.exp !== "number" || parsed.exp < Date.now()) return null;
+    if (!parsed.sub || typeof parsed.sub !== "string") return null;
+    return { userId: parsed.sub };
+  } catch {
+    return null;
+  }
 }
 
 export function signTrackingGrant(orderCode: string, mobile: string): string {
@@ -98,6 +152,7 @@ export function verifyTrackingGrant(
 function shouldUseSecureCookie(): boolean {
   return (
     process.env.VERCEL === "1" ||
+    Boolean(process.env.VERCEL_ENV) ||
     Boolean(process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://"))
   );
 }

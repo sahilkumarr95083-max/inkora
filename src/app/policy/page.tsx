@@ -4,6 +4,7 @@ import { PolicyClient } from "@/components/PolicyClient";
 
 export const dynamic = "force-dynamic";
 
-export default function PolicyPage() {
-  return <PolicyClient settings={getSettings()} />;
+export default async function PolicyPage() {
+  const settings = await getSettings();
+  return <PolicyClient settings={settings} />;
 }

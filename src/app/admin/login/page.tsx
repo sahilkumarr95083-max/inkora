@@ -11,5 +11,6 @@ export default async function AdminLoginPage() {
   if (user?.role === "admin") {
     redirect("/admin");
   }
-  return <AdminLoginClient hasAdmin={countAdminUsers() > 0} />;
+  const hasAdmin = (await countAdminUsers()) > 0;
+  return <AdminLoginClient hasAdmin={hasAdmin} />;
 }

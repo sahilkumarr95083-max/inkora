@@ -5,10 +5,16 @@ import { clearSessionCookie, getSessionCookieToken } from "@/lib/security";
 export const dynamic = "force-dynamic";
 
 export async function POST() {
-  const token = await getSessionCookieToken();
-  if (token) {
-    deleteSession(token);
+  try {
+    const token = await getSessionCookieToken();
+    if (token) {
+      await deleteSession(token);
+    }
+    await clearSessionCookie();
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("POST /api/auth/logout error:", err);
+    await clearSessionCookie().catch(() => {});
+    return NextResponse.json({ ok: true });
   }
-  await clearSessionCookie();
-  return NextResponse.json({ ok: true });
 }

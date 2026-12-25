@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSession, findUserWithPasswordByEmail } from "@/lib/db";
-import { generateSessionToken, setSessionCookie, verifyPassword } from "@/lib/security";
+import { createSessionForUser, verifyUserCredentials } from "@/lib/db";
+import { setSessionCookie } from "@/lib/security";
 import { loginSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -17,23 +17,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const found = findUserWithPasswordByEmail(parsed.data.email);
-    if (!found || !verifyPassword(parsed.data.password, found.passwordHash)) {
+    const user = await verifyUserCredentials(parsed.data.email, parsed.data.password);
+    if (!user) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
     }
 
-    if (requireAdminRole && found.user.role !== "admin") {
+    if (requireAdminRole && user.role !== "admin") {
       return NextResponse.json(
         { error: "This login is restricted to Inkora administrators." },
         { status: 403 }
       );
     }
 
-    const token = generateSessionToken();
-    createSession(found.user.id, token, 7);
+    const token = await createSessionForUser(user.id, 7);
     await setSessionCookie(token);
 
-    return NextResponse.json({ user: found.user });
+    return NextResponse.json({ user });
   } catch (err) {
     console.error("POST /api/auth/login error:", err);
     return NextResponse.json({ error: "Sign in failed" }, { status: 500 });

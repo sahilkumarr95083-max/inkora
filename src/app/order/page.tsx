@@ -11,14 +11,20 @@ export default async function OrderPage({
   searchParams: Promise<{ service?: string; package?: string }>;
 }) {
   const params = await searchParams;
-  const user = await getCurrentUser();
+  const [user, settings, services, packages, locations] = await Promise.all([
+    getCurrentUser(),
+    getSettings(),
+    listServices(true),
+    listPackages(true),
+    listLocations(true),
+  ]);
 
   return (
     <OrderWizardClient
-      settings={getSettings()}
-      services={listServices(true)}
-      packages={listPackages(true)}
-      locations={listLocations(true)}
+      settings={settings}
+      services={services}
+      packages={packages}
+      locations={locations}
       initialUser={user}
       initialServiceId={params.service}
       initialPackageId={params.package}

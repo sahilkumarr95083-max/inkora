@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     const orderCode = parsed.data.orderCode.toUpperCase();
     const mobile = normalizeMobile(parsed.data.mobile);
-    const order = getOrderDetailByCodeAndMobile(orderCode, mobile);
+    const order = await getOrderDetailByCodeAndMobile(orderCode, mobile);
 
     if (!order) {
       return NextResponse.json(
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     await addTrackingGrantCookie(order.orderCode, mobile);
 
-    const settings = getSettings();
+    const settings = await getSettings();
     const dueNow = Math.max(0, order.balanceDue);
     const upiLink =
       dueNow > 0

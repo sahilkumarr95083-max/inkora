@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
-import { getOrderDetailByCodeAndMobile, requestOrderCancellation } from "@/lib/db";
-import { getTrackingGrantFromCookie } from "@/lib/security";
+import { resolveVerifiedCustomerOrder } from "@/lib/auth";
+import { requestOrderCancellation } from "@/lib/db";
 import { cancellationRequestSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -12,20 +11,9 @@ export async function POST(
 ) {
   try {
     const { orderCode } = await context.params;
-    const code = orderCode.toUpperCase();
-    const grant = await getTrackingGrantFromCookie();
-    const user = await getCurrentUser();
+    const resolved = await resolveVerifiedCustomerOrder(orderCode);
 
-    let order = null;
-    if (grant && grant.orderCode === code) {
-      order = getOrderDetailByCodeAndMobile(code, grant.mobile);
-    }
-    if (!order && user?.role === "customer" && user.mobile) {
-      const candidate = getOrderDetailByCodeAndMobile(code, user.mobile);
-      if (candidate && candidate.customerId === user.id) order = candidate;
-    }
-
-    if (!order) {
+    if (!resolved) {
       return NextResponse.json(
         { error: "Please verify your order on the Track page first." },
         { status: 403 }
@@ -41,7 +29,7 @@ export async function POST(
       );
     }
 
-    const updated = requestOrderCancellation(order.id, parsed.data.reason);
+    const updated = await requestOrderCancellation(resolved.order.id, parsed.data.reason);
     if (!updated) {
       return NextResponse.json(
         { error: "This order can no longer be cancelled." },
@@ -49,9 +37,12 @@ export async function POST(
       );
     }
 
+    const { adminNotes: _hidden, ...safeOrder } = updated;
+    void _hidden;
+
     return NextResponse.json({
       message: "Cancellation request sent for manual admin review.",
-      order: updated,
+      order: safeOrder,
     });
   } catch (err) {
     console.error("POST cancel error:", err);

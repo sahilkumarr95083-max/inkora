@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
-import { createReview, getOrderDetailByCodeAndMobile } from "@/lib/db";
-import { getTrackingGrantFromCookie } from "@/lib/security";
+import { resolveVerifiedCustomerOrder } from "@/lib/auth";
+import { createReview } from "@/lib/db";
 import { reviewSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -22,24 +21,15 @@ export async function POST(
       );
     }
 
-    const grant = await getTrackingGrantFromCookie();
-    const user = await getCurrentUser();
-
-    let order = null;
-    if (grant && grant.orderCode === code) {
-      order = getOrderDetailByCodeAndMobile(code, grant.mobile);
-    }
-    if (!order && user?.role === "customer" && user.mobile) {
-      const candidate = getOrderDetailByCodeAndMobile(code, user.mobile);
-      if (candidate && candidate.customerId === user.id) order = candidate;
-    }
-
-    if (!order) {
+    const resolved = await resolveVerifiedCustomerOrder(code);
+    if (!resolved) {
       return NextResponse.json(
         { error: "Only verified customers can review their own orders." },
         { status: 403 }
       );
     }
+
+    const { order, user } = resolved;
 
     if (order.status !== "completed" && order.status !== "delivered") {
       return NextResponse.json(
@@ -55,7 +45,7 @@ export async function POST(
       );
     }
 
-    const review = createReview({
+    const review = await createReview({
       orderId: order.id,
       customerId: user?.id ?? order.customerId,
       customerName: order.customerName,

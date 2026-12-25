@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
-import { getUserBySessionToken } from "./db";
-import { getSessionCookieToken } from "./security";
-import type { UserProfile } from "./types";
+import {
+  getOrderDetailByCodeAndCustomer,
+  getOrderDetailByCodeAndMobile,
+  getUserBySessionToken,
+} from "./db";
+import { getSessionCookieToken, getTrackingGrantFromCookie } from "./security";
+import type { OrderDetail, UserProfile } from "./types";
 
 export async function getCurrentUser(): Promise<UserProfile | null> {
   const token = await getSessionCookieToken();
@@ -36,4 +40,24 @@ export async function requireAdmin(): Promise<
     };
   }
   return { user };
+}
+
+export async function resolveVerifiedCustomerOrder(
+  orderCode: string
+): Promise<{ order: OrderDetail; user: UserProfile | null } | null> {
+  const code = orderCode.toUpperCase();
+  const [grant, user] = await Promise.all([
+    getTrackingGrantFromCookie(),
+    getCurrentUser(),
+  ]);
+
+  let order: OrderDetail | null = null;
+  if (grant && grant.orderCode === code) {
+    order = await getOrderDetailByCodeAndMobile(code, grant.mobile);
+  }
+  if (!order && user?.role === "customer") {
+    order = await getOrderDetailByCodeAndCustomer(code, user.id);
+  }
+  if (!order) return null;
+  return { order, user };
 }

@@ -6,7 +6,6 @@ import { AccountClient } from "@/components/AccountClient";
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
-  return (
-    <AccountClient settings={getSettings()} initialUser={await getCurrentUser()} />
-  );
+  const [settings, user] = await Promise.all([getSettings(), getCurrentUser()]);
+  return <AccountClient settings={settings} initialUser={user} />;
 }

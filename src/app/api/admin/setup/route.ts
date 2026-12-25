@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { countAdminUsers, createSession, createUser, findUserWithPasswordByEmail } from "@/lib/db";
-import { generateSessionToken, setSessionCookie } from "@/lib/security";
+import {
+  countAdminUsers,
+  createSessionForUser,
+  createUser,
+  emailExists,
+} from "@/lib/db";
+import { setSessionCookie } from "@/lib/security";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +19,7 @@ const setupSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     // Permanently locked once an admin exists
-    if (countAdminUsers() > 0) {
+    if ((await countAdminUsers()) > 0) {
       return NextResponse.json(
         { error: "Admin account is already configured. Please sign in normally." },
         { status: 403 }
@@ -30,12 +35,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const existing = findUserWithPasswordByEmail(parsed.data.email);
-    if (existing) {
+    if (await emailExists(parsed.data.email)) {
       return NextResponse.json({ error: "That email is already registered." }, { status: 409 });
     }
 
-    const admin = createUser({
+    const admin = await createUser({
       role: "admin",
       fullName: parsed.data.fullName,
       email: parsed.data.email,
@@ -43,8 +47,7 @@ export async function POST(req: NextRequest) {
       password: parsed.data.password,
     });
 
-    const token = generateSessionToken();
-    createSession(admin.id, token, 7);
+    const token = await createSessionForUser(admin.id, 7);
     await setSessionCookie(token);
 
     return NextResponse.json({ user: admin }, { status: 201 });

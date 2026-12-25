@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { resolveVerifiedCustomerOrder } from "@/lib/auth";
 import {
-  getOrderDetailByCodeAndMobile,
-  saveUploadedFileToDisk,
+  deleteUploadedFiles,
+  saveUploadedFile,
   submitCustomerPaymentProof,
 } from "@/lib/db";
-import { getTrackingGrantFromCookie } from "@/lib/security";
 import { validateUploadedFile } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -14,30 +13,20 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ orderCode: string }> }
 ) {
+  const uploadedCleanup: string[] = [];
+
   try {
     const { orderCode } = await context.params;
-    const code = orderCode.toUpperCase();
+    const resolved = await resolveVerifiedCustomerOrder(orderCode);
 
-    const grant = await getTrackingGrantFromCookie();
-    const user = await getCurrentUser();
-
-    let order = null;
-    if (grant && grant.orderCode === code) {
-      order = getOrderDetailByCodeAndMobile(code, grant.mobile);
-    }
-    if (!order && user?.role === "customer" && user.mobile) {
-      const candidate = getOrderDetailByCodeAndMobile(code, user.mobile);
-      if (candidate && candidate.customerId === user.id) {
-        order = candidate;
-      }
-    }
-
-    if (!order) {
+    if (!resolved) {
       return NextResponse.json(
         { error: "Please track and verify your order first before uploading payment proof." },
         { status: 403 }
       );
     }
+
+    const { order, user } = resolved;
 
     const form = await req.formData();
     const amountRaw = Number(form.get("amount") ?? 0);
@@ -66,7 +55,13 @@ export async function POST(
       if (!check.ok) {
         return NextResponse.json({ error: check.error }, { status: 400 });
       }
-      const storedPath = saveUploadedFileToDisk(buf, check.safeExt);
+      const storedPath = await saveUploadedFile(
+        buf,
+        check.safeExt,
+        check.safeMime,
+        "payment_proof"
+      );
+      uploadedCleanup.push(storedPath);
       proofFile = {
         originalName: fileEntry.name,
         storedPath,
@@ -82,7 +77,7 @@ export async function POST(
       );
     }
 
-    const payment = submitCustomerPaymentProof({
+    const payment = await submitCustomerPaymentProof({
       orderId: order.id,
       method,
       kind,
@@ -92,11 +87,16 @@ export async function POST(
       uploadedBy: user?.id ?? null,
     });
 
+    uploadedCleanup.length = 0;
+
     return NextResponse.json({
       payment,
       message: "Payment proof submitted. Admin will verify it manually.",
     });
   } catch (err) {
+    if (uploadedCleanup.length > 0) {
+      await deleteUploadedFiles(uploadedCleanup).catch(() => {});
+    }
     console.error("POST payment-proof error:", err);
     return NextResponse.json({ error: "Could not upload payment proof." }, { status: 500 });
   }

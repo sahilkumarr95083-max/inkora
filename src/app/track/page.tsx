@@ -9,10 +9,10 @@ export default async function TrackPage({
 }: {
   searchParams: Promise<{ code?: string; mobile?: string }>;
 }) {
-  const params = await searchParams;
+  const [params, settings] = await Promise.all([searchParams, getSettings()]);
   return (
     <TrackOrderClient
-      settings={getSettings()}
+      settings={settings}
       initialCode={params.code ?? ""}
       initialMobile={params.mobile ?? ""}
     />

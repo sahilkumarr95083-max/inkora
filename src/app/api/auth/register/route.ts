@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSession, createUser, findUserWithPasswordByEmail } from "@/lib/db";
-import { generateSessionToken, setSessionCookie } from "@/lib/security";
+import { createSessionForUser, createUser, emailExists } from "@/lib/db";
+import { setSessionCookie } from "@/lib/security";
 import { normalizeMobile, registerSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -16,15 +16,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const existing = findUserWithPasswordByEmail(parsed.data.email);
-    if (existing) {
+    if (await emailExists(parsed.data.email)) {
       return NextResponse.json(
         { error: "An account with this email already exists." },
         { status: 409 }
       );
     }
 
-    const user = createUser({
+    const user = await createUser({
       role: "customer", // ALWAYS customer — never allow self-registering as admin
       fullName: parsed.data.fullName,
       email: parsed.data.email,
@@ -34,8 +33,7 @@ export async function POST(req: NextRequest) {
       yearSemester: parsed.data.yearSemester,
     });
 
-    const token = generateSessionToken();
-    createSession(user.id, token, 7);
+    const token = await createSessionForUser(user.id, 7);
     await setSessionCookie(token);
 
     return NextResponse.json({ user }, { status: 201 });

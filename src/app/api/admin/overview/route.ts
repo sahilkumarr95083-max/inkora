@@ -5,10 +5,17 @@ import { getAdminOverviewStats, listNotifications } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const auth = await requireAdmin();
-  if ("response" in auth) return auth.response;
+  try {
+    const auth = await requireAdmin();
+    if ("response" in auth) return auth.response;
 
-  const stats = getAdminOverviewStats();
-  const notifications = listNotifications(25);
-  return NextResponse.json({ stats, notifications });
+    const [stats, notifications] = await Promise.all([
+      getAdminOverviewStats(),
+      listNotifications(25),
+    ]);
+    return NextResponse.json({ stats, notifications });
+  } catch (err) {
+    console.error("GET /api/admin/overview error:", err);
+    return NextResponse.json({ error: "Failed to load admin overview" }, { status: 500 });
+  }
 }
