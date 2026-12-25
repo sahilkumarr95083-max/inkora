@@ -300,7 +300,7 @@ function seedDefaults(db: DatabaseSyncType) {
       "साफ़-सुथरा, समय पर और कैंपस में डिलीवर किया गया हस्तलिखित अकादमिक सहयोग",
       "inkora@upi",
       "Inkora Academic Support",
-      "919999999999",
+      "917004536232",
       "hello@inkora.local",
       "Main College Campus",
       "Mon–Sat, 9:00 AM – 8:00 PM",
@@ -503,7 +503,7 @@ function seedDefaults(db: DatabaseSyncType) {
         crypto.randomUUID(),
         process.env.ADMIN_SEED_NAME?.trim() || "Inkora Admin",
         seedEmail,
-        "9999999999",
+        "7004536232",
         hashPassword(seedPassword),
         now,
         now

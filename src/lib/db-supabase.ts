@@ -52,7 +52,7 @@ const DEFAULT_SETTINGS_ROW = {
   tagline_hi: "साफ़-सुथरा, समय पर और कैंपस में डिलीवर किया गया हस्तलिखित अकादमिक सहयोग",
   upi_id: "inkora@upi",
   upi_merchant_name: "Inkora Academic Support",
-  whatsapp_number: "919999999999",
+  whatsapp_number: "917004536232",
   contact_email: "hello@inkora.local",
   campus_name: "Main College Campus",
   operating_hours_en: "Mon–Sat, 9:00 AM – 8:00 PM",
@@ -285,7 +285,7 @@ async function ensureSupabaseSeeded(): Promise<void> {
               role: "admin",
               fullName: process.env.ADMIN_SEED_NAME?.trim() || "Inkora Admin",
               email: seedEmail,
-              mobile: "9999999999",
+              mobile: "7004536232",
               password: seedPassword,
             }).catch((err) => {
               console.warn("Optional ADMIN_SEED_* initialization skipped:", err);

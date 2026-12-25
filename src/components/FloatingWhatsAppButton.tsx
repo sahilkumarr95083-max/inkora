@@ -6,7 +6,7 @@ import { useLanguage } from "./LanguageProvider";
 import { buildWhatsAppLink, getCustomerEnquiryMessage } from "@/lib/whatsapp";
 
 export function FloatingWhatsAppButton({
-  whatsappNumber = "919999999999",
+  whatsappNumber = "917004536232",
 }: {
   whatsappNumber?: string;
 }) {
