@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       role: "admin",
       fullName: parsed.data.fullName,
       email: parsed.data.email,
-      mobile: "9999999999",
+      mobile: "7004536232",
       password: parsed.data.password,
     });
 
