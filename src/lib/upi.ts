@@ -16,7 +16,7 @@ export function buildUpiLink(params: {
     cu: "INR",
     tn,
   });
-  return `upi://pay?${query.toString()}`;
+  return `upi://pay?${query.toString().replace(/%40/g, "@")}`;
 }
 
 export async function generateUpiQrDataUrl(upiLink: string): Promise<string> {

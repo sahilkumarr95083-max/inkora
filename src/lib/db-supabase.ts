@@ -50,7 +50,7 @@ const DEFAULT_SETTINGS_ROW = {
   business_name: "Inkora",
   tagline_en: "Neat, Timely, Campus-Delivered Handwritten Academic Support",
   tagline_hi: "साफ़-सुथरा, समय पर और कैंपस में डिलीवर किया गया हस्तलिखित अकादमिक सहयोग",
-  upi_id: "inkora@upi",
+  upi_id: "7004536232@nyes",
   upi_merchant_name: "Inkora Academic Support",
   whatsapp_number: "917004536232",
   contact_email: "hello@inkora.local",

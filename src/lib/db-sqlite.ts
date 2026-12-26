@@ -298,7 +298,7 @@ function seedDefaults(db: DatabaseSyncType) {
       "Inkora",
       "Neat, Timely, Campus-Delivered Handwritten Academic Support",
       "साफ़-सुथरा, समय पर और कैंपस में डिलीवर किया गया हस्तलिखित अकादमिक सहयोग",
-      "inkora@upi",
+      "7004536232@nyes",
       "Inkora Academic Support",
       "917004536232",
       "hello@inkora.local",

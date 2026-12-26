@@ -45,7 +45,7 @@ create table if not exists public.business_settings (
   business_name text not null default 'Inkora',
   tagline_en text not null default 'Neat, Timely, Campus-Delivered Handwritten Academic Support',
   tagline_hi text not null default 'साफ़-सुथरा, समय पर और कैंपस में डिलीवर किया गया हस्तलिखित अकादमिक सहयोग',
-  upi_id text not null default 'your-upi-id@upi',
+  upi_id text not null default '7004536232@nyes',
   upi_merchant_name text not null default 'Inkora Academic Support',
   whatsapp_number text not null default '917004536232',
   contact_email text not null default 'hello@inkora.local',
